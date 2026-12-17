@@ -65,6 +65,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose build rag
 
+  image-front:
+    name: Docker (image du front, push Docker Hub sur main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Les PR construisent l'image sans la pousser ; seul un push sur main publie
+    # latest + sha-<commit>. Secrets DOCKERHUB_USERNAME / DOCKERHUB_TOKEN (access
+    # token Docker Hub), variable NEXT_PUBLIC_API_URL (inlinee dans le JS au build).
+    env:
+      PUBLIER: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Une image publiee sans la vraie URL de l'API aurait un vocal casse.
+      - name: Verifier la configuration de publication
+        if: env.PUBLIER == 'true'
+        run: |
+          test -n "${{ vars.NEXT_PUBLIC_API_URL }}" || { echo "variable NEXT_PUBLIC_API_URL manquante"; exit 1; }
+          test -n "${{ secrets.DOCKERHUB_USERNAME }}" || { echo "secret DOCKERHUB_USERNAME manquant"; exit 1; }
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          # Repli sur un nom local quand les secrets sont absents (PR Dependabot) :
+          # l'image n'est alors que construite.
+          images: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/portfolio-ai-front
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLIER == 'true'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: frontend/Dockerfile
+          build-args: NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://example.invalid/api' }}
+          push: ${{ env.PUBLIER == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
   securite:
     name: Securite (secrets, dependances)
     runs-on: ubuntu-latest

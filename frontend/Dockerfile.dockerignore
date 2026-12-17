@@ -1,0 +1,10 @@
+# Lu par BuildKit pour frontend/Dockerfile (contexte = racine du depot) :
+# n'envoyer que le front et le corpus.
+*
+!frontend/
+!backend/rag/corpus/
+frontend/node_modules
+frontend/.next
+frontend/out
+frontend/*.tsbuildinfo
+frontend/.env*

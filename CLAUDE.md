@@ -26,7 +26,8 @@ l'ingestion RAG.
 - Pas de `pyproject.toml` ni de linter : chaque service a son propre
   `requirements*.txt`.
 - CI GitHub Actions (`.github/workflows/ci.yml`) : tests backend sans torch,
-  tests + typecheck + build du front, `docker compose build rag`, gitleaks sur
+  tests + typecheck + build du front, `docker compose build rag`, image du
+  front (`frontend/Dockerfile`) poussée sur Docker Hub aux push sur `main`, gitleaks sur
   tout l'historique, `pip-audit` et `npm audit`. Actions épinglées par SHA.
   Dependabot hebdomadaire. Le STT, le TTS et l'inférence restent hors CI (GPU).
   Invariant : `backend/api/main.py` n'importe torch et le STT qu'au démarrage
