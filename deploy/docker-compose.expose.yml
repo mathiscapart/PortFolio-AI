@@ -10,8 +10,8 @@
 # Aucun port publie sur l'hote par cette stack.
 #
 # Prerequis avant tout demarrage :
-#   1. npm run build dans frontend/ AVEC NEXT_PUBLIC_API_URL=https://<domaine>/api,
-#      puis frontend/out/ copie sur le serveur front (cf. docs/exploitation.md)
+#   1. l'image du front publiee sur Docker Hub par la CI (job image-front, push
+#      sur main) : qualite863/portfolio-ai-front:latest
 #   2. facultatif : l'API lancee sur le PC du GPU (API_HOST=192.168.1.75)
 #   3. .env renseigne a la RACINE du depot (TRAEFIK_DOMAIN, CLOUDFLARE_TUNNEL_TOKEN)
 #      -> compose cherche deploy/.env par defaut : il FAUT lancer avec
@@ -25,9 +25,8 @@ name: portfolio
 
 services:
   front:
-    image: nginx:alpine
-    volumes:
-      - ../frontend/out:/usr/share/nginx/html:ro
+    # Export statique + nginx, construit et pousse par la CI (frontend/Dockerfile).
+    image: qualite863/portfolio-ai-front:latest
     labels:
       - "portfolio.expose=true"
       - "traefik.enable=true"
